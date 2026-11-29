@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, "claude/**"]   # and the branches Claude Code works on, before they reach main
   pull_request:
     branches: [main]
 

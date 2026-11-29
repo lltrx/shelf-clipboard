@@ -95,7 +95,7 @@ final class ShelfPanel: NSPanel {
     }
 }
 
-final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, ShelfActions, SettingsActions {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, ShelfActions, SettingsActions, GuideActions {
     /// Unpinned history is kept this many days (0: forever). Settings → History.
     private var historyDays: Int { UserDefaults.standard.object(forKey: "historyDays") as? Int ?? 30 }
     /// Secrets (keys, tokens, passwords) are deleted after this many minutes (0: kept like any card).
@@ -110,6 +110,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, ShelfA
     private let model = ShelfModel()
     private let settings = SettingsModel()
     private var settingsWindow: NSWindow?
+    private var guide: GuideController?            // the welcome guide and What's New
+    private let updater = Updater(currentVersion: SettingsModel.version)
+    private var updateWindow: NSWindow?
     private var prunedDays: Int?   // the history length the last prune used
     private let panel = ShelfPanel()
     private let preview = ShelfPanel()
@@ -146,6 +149,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, ShelfA
             NSApp.terminate(nil)
             return
         }
+        let launchGuide = guideAtLaunch()   // first, before anything saves a setting
         model.actions = self
         settings.actions = self
         model.plainEverywhere = UserDefaults.standard.bool(forKey: "pastePlainByDefault")
@@ -160,6 +164,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, ShelfA
         monitor.onCapture = { [unowned self] copied in
             if stackActive { endStack() } // you copied something new; the stack is over
             model.password = nil
+            guide?.captured(copied.text)
             record(cleanLinks ? withoutTracking(copied) : copied)
         }
         monitor.ignoredApps = Set(ignoredApps)
@@ -175,6 +180,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, ShelfA
         pruneTimer = Timer.scheduledTimer(withTimeInterval: 3600, repeats: true) { [weak self] _ in self?.prune() }
         expiryTimer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in self?.expireSecrets() }
         runOCR()
+
+        updater.onChange = { [unowned self] release in
+            model.updateVersion = release?.version.description
+            updateStatusIcon()
+        }
+        updater.start()
+
+        if launchGuide != .nothing {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [self] in
+                openGuide(launchGuide == .welcome ? .welcome : .whatsNew, firstRun: launchGuide == .welcome)
+            }
+        }
+    }
+
+    /// The whole guide the first time, What's New once after updating to a version that has one.
+    private func guideAtLaunch() -> LaunchGuide {
+        let defaults = UserDefaults.standard
+        let keys = defaults.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "")?.keys.map { $0 } ?? []
+        let existing = GuideFlow.isExistingUser(historyCount: store.all().count, defaultsKeys: keys)
+        let guide = GuideFlow.atLaunch(current: SettingsModel.version, lastSeen: defaults.string(forKey: GuideFlow.seenKey),
+                                       existingUser: existing)
+        defaults.set(SettingsModel.version, forKey: GuideFlow.seenKey)
+        return guide
     }
 
     // MARK: - Panels
@@ -206,6 +234,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, ShelfA
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [unowned self] event in
             if event.window === popover { return handleExportKey(event) ? nil : event }
             if let window = settingsWindow, event.window === window { return handleSettingsKey(event) ? nil : event }
+            if let window = guide?.window, event.window === window { return handleGuideKey(event, in: window) ? nil : event }
             if event.window === preview { return handleEditorKey(event) ? nil : event }
             guard event.window === panel else { return event }
             guard shelfOpen else { return nil }    // fading out: nothing more to do in it
@@ -249,6 +278,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, ShelfA
         if model.naming != nil {                                         // typing a pinboard name
             if e.keyCode == 53 { model.naming = nil; model.pendingPins = []; return true }
             return false
+        }
+
+        let questionMark = e.characters == "?" || e.characters == "؟"   // ⇧/ (and the Arabic one)
+        if model.showingShortcuts {                                      // ? or Esc closes the list; other keys go on
+            model.showingShortcuts = false
+            if e.keyCode == 53 || questionMark { return true }
+        } else if questionMark && !cmd && model.query.isEmpty {
+            model.showingShortcuts = true
+            return true
         }
 
         switch e.keyCode {
@@ -498,6 +536,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, ShelfA
             model.password = monitor.concealedOnClipboard.map(ClipItem.concealedPlaceholder)
             model.now = Date()
             model.canAutoPaste = AXIsProcessTrusted()
+            model.showingShortcuts = false
+            model.shortcutKeys = hotKeys.mapValues(\.display)
             reload()
         }
         panel.makeKeyAndOrderFront(nil)
@@ -509,6 +549,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, ShelfA
             self.panel.animator().alphaValue = 1
             self.panel.animator().setFrame(target, display: true)
         }
+        guide?.shelfOpened()
     }
 
     /// Closes the shelf. After a paste it closes at once, so the app underneath gets ⌘V straight
@@ -525,6 +566,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, ShelfA
         preview.orderOut(nil)
         popover.allowsKey = false
         popover.orderOut(nil)
+        guide?.shelfClosed()   // before a paste's ⌘V, so it lands in the guide's box
         panelAnimation += 1
         let generation = panelAnimation
         guard animated, panel.isVisible else {
@@ -1503,12 +1545,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, ShelfA
         if stackActive {
             button.image = NSImage(systemSymbolName: "square.stack", accessibilityDescription: "Shelf paste stack")
             button.title = " \(stackIndex + 1)/\(stackItems.count)"
+        } else if updater.available != nil {
+            button.image = Self.iconWithDot
+            button.title = ""
         } else {
             button.image = NSImage(systemSymbolName: "doc.on.clipboard", accessibilityDescription: "Shelf")
             button.title = ""
         }
         button.imagePosition = .imageLeading
     }
+
+    /// The menu bar icon with a dot: a newer Shelf is out. A template image, so it suits any menu bar.
+    private static let iconWithDot: NSImage? = {
+        guard let base = NSImage(systemSymbolName: "doc.on.clipboard", accessibilityDescription: nil) else { return nil }
+        let size = base.size
+        let image = NSImage(size: size, flipped: false) { rect in
+            base.draw(in: rect)
+            let dot: CGFloat = 6
+            let spot = NSRect(x: rect.maxX - dot, y: rect.maxY - dot, width: dot, height: dot)
+            NSGraphicsContext.current?.compositingOperation = .clear   // a gap around the dot
+            NSBezierPath(ovalIn: spot.insetBy(dx: -1.5, dy: -1.5)).fill()
+            NSGraphicsContext.current?.compositingOperation = .sourceOver
+            NSColor.black.setFill()
+            NSBezierPath(ovalIn: spot).fill()
+            return true
+        }
+        image.isTemplate = true
+        image.accessibilityDescription = "Shelf: an update is available"
+        return image
+    }()
 
     // MARK: - Settings
 
@@ -1553,10 +1618,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, ShelfA
         monitor.ignoredApps = Set(ignoredApps)
         if addScreenshots { screenshots.start() } else { screenshots.stop() }
         if historyDays != prunedDays { prune() }   // a shorter history takes effect now
+        updater.refresh()                          // the update check turned off, or another channel
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
+        if let release = updater.available {
+            let update = menu.addItem(withTitle: "Shelf \(release.version) Is Available…", action: #selector(updateFromMenu),
+                                      keyEquivalent: "")
+            update.image = NSImage(systemSymbolName: "arrow.down.circle.fill", accessibilityDescription: nil)
+            menu.addItem(.separator())
+        }
         let open = menu.addItem(withTitle: "Open Shelf", action: #selector(openFromMenu), keyEquivalent: "")
         if let hotKey = hotKeys[.open] { open.title = "Open Shelf   \(hotKey.display)" } else { open.title = "Open Shelf (shortcut unavailable)" }
         let grab = menu.addItem(withTitle: "Grab Text from Screen", action: #selector(grabFromMenu), keyEquivalent: "")
@@ -1574,6 +1646,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, ShelfA
         let pause = menu.addItem(withTitle: "Pause Capture", action: #selector(togglePause), keyEquivalent: "")
         pause.state = monitor.paused ? .on : .off
         menu.addItem(withTitle: "Settings…", action: #selector(showSettings), keyEquivalent: ",")
+        menu.addItem(withTitle: "Welcome Guide…", action: #selector(guideFromMenu), keyEquivalent: "")
         if !AXIsProcessTrusted() {
             menu.addItem(withTitle: "Turn On Auto-Paste…", action: #selector(openAccessibility), keyEquivalent: "")
         }
@@ -1595,10 +1668,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, ShelfA
         guard let view = panel.contentView else { return }
         let menu = NSMenu()
         menuNeedsUpdate(menu)
-        // "Open Shelf" and its separator make no sense from inside the shelf.
-        if menu.items.first?.action == #selector(openFromMenu) {
-            menu.removeItem(at: 0)
-            if menu.items.first?.isSeparatorItem == true { menu.removeItem(at: 0) }
+        // "Open Shelf" makes no sense from inside the shelf.
+        if let open = menu.items.firstIndex(where: { $0.action == #selector(openFromMenu) }) {
+            menu.removeItem(at: open)
         }
         menu.popUp(positioning: nil, at: NSPoint(x: view.bounds.maxX - 40, y: view.bounds.maxY - 34), in: view)
     }
@@ -1730,6 +1802,107 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, ShelfA
     static func appName(_ bundle: String) -> String { AppName.of(bundle) }
 
     @objc private func openAccessibility() { fixAutoPaste() }
+
+    // MARK: - Welcome guide
+
+    @objc private func guideFromMenu() {
+        DispatchQueue.main.async { self.openGuide(.welcome) }   // once the menu has closed
+    }
+
+    /// Welcome Guide… in Settings.
+    func showGuide() { openGuide(.welcome) }
+
+    private func openGuide(_ mode: GuideMode, firstRun: Bool = false) {
+        if shelfOpen { hide(animated: false) }
+        let guide = self.guide ?? {
+            let guide = GuideController(settings: settings)
+            guide.actions = self
+            self.guide = guide
+            return guide
+        }()
+        guide.model.shortcuts = hotKeys.mapValues(\.display)
+        guide.show(mode, firstRun: firstRun)
+    }
+
+    func openShelfFromGuide() {
+        if !shelfOpen { show() }
+    }
+
+    func statusItemFrame() -> NSRect? {
+        guard let button = statusItem?.button, let window = button.window else { return nil }
+        let frame = window.convertToScreen(button.convert(button.bounds, to: nil))
+        return NSScreen.screens.contains(where: { $0.frame.intersects(frame) }) ? frame : nil
+    }
+
+    /// The guide's text box. Shelf has no Edit menu (it lives in the menu bar), so ⌘V, ⌘C, ⌘X and ⌘A
+    /// are passed on here; ⌘V is also how Return in the shelf pastes into the box.
+    private func handleGuideKey(_ e: NSEvent, in window: NSWindow) -> Bool {
+        guard e.modifierFlags.intersection(.deviceIndependentFlagsMask) == .command,
+              window.firstResponder is NSTextView else { return false }
+        let action: Selector
+        switch e.keyCode {
+        case 9: action = #selector(NSText.paste(_:))
+        case 8: action = #selector(NSText.copy(_:))
+        case 7: action = #selector(NSText.cut(_:))
+        case 0: action = #selector(NSText.selectAll(_:))
+        default: return false
+        }
+        return NSApp.sendAction(action, to: nil, from: nil)
+    }
+
+    // MARK: - Updates
+
+    @objc private func updateFromMenu() {
+        DispatchQueue.main.async { self.showUpdate() }
+    }
+
+    /// Check Now in Settings: says what it found, and shows a newer version right away.
+    func checkForUpdatesNow() {
+        updater.check { [weak self] release, message in
+            guard let self else { return }
+            settings.updateMessage = message
+            if release != nil { showUpdate() }
+        }
+    }
+
+    /// What's in the newer version, with Update (Homebrew) or Download. Only ever opened by you.
+    func showUpdate() {
+        guard let release = updater.available else { return }
+        if shelfOpen { hide(animated: false) }
+        let window = updateWindow ?? {
+            let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 560, height: 520),
+                                  styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: false)
+            window.title = "Shelf Update"
+            window.titleVisibility = .hidden
+            window.titlebarAppearsTransparent = true
+            window.isMovableByWindowBackground = true
+            window.isReleasedWhenClosed = false
+            window.appearance = NSAppearance(named: .darkAqua)
+            window.backgroundColor = NSColor(srgbRed: 0x18 / 255, green: 0x19 / 255, blue: 0x1D / 255, alpha: 1)
+            NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window,
+                                                   queue: .main) { _ in
+                DispatchQueue.main.async { NSApp.hide(nil) }   // back to the app you were in
+            }
+            self.updateWindow = window
+            return window
+        }()
+        window.contentView = NSHostingView(rootView: UpdateView(
+            release: release, current: updater.current, homebrew: Updater.homebrewCask != nil,
+            update: { [weak self] in
+                self?.updateWindow?.close()
+                self?.updater.install(release)
+            },
+            later: { [weak self] in self?.updateWindow?.close() },
+            skip: { [weak self] in
+                self?.updater.skip(release)
+                self?.updateWindow?.close()
+            }))
+        window.setContentSize(NSSize(width: 560, height: 520))
+        if !window.isVisible { window.center() }
+        if NSApp.isHidden { NSApp.unhide(nil) }
+        NSApp.activate()
+        window.makeKeyAndOrderFront(nil)
+    }
 
     /// Auto-paste needs Accessibility. Each new build (every beta) is a new app to macOS, so an old
     /// "Shelf" entry in that list can look switched on and still not count, and then macOS doesn't

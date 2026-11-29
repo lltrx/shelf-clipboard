@@ -6,8 +6,14 @@ describes the threat model and how to report a vulnerability.
 
 ## Security model
 
-- **Local only.** Shelf has no network code, no account, and no telemetry. Clipboard data never leaves
-  your Mac. It is not synced to iCloud or any server.
+- **Local only.** Shelf has no account and no telemetry. Clipboard data never leaves your Mac. It is
+  not synced to iCloud or any server.
+- **One network request: the update check.** Once a day (unless turned off in Settings → Updates),
+  Shelf asks `api.github.com` for the list of its releases: an HTTPS GET with an ephemeral session (no
+  cookies, no cache) and `Shelf/<version>` as the user agent, nothing else. All of Shelf's network code
+  is in `Sources/Shelf/Updater.swift`, and a test fails if network APIs appear in any other file.
+  Shelf never downloads or installs anything by itself: Update runs `brew upgrade` in Terminal (for
+  Homebrew installs) or opens the release page.
 - **On-disk storage.** History lives in
   `~/Library/Application Support/Shelf/history.sqlite` and `images/`, created with file mode `600`
   and directory mode `700` — readable only by your macOS user account. Daily pinboard backups under

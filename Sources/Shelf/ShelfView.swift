@@ -26,6 +26,7 @@ protocol ShelfActions: AnyObject {
     func ignoreApp(_ item: ClipItem)
     func showMenu()
     func showStyleMenu()
+    func showUpdate()
 }
 
 enum Naming: Equatable {
@@ -60,6 +61,9 @@ final class ShelfModel: ObservableObject {
     var selectedCardMidX: CGFloat?              // the selected card's center in the shelf, for the paste box
     var cardFrames: [Int64: CGRect] = [:]      // where the visible cards are, to drag several at once
     @Published var canAutoPaste = true          // Accessibility allowed, so Return pastes (not only copies)
+    @Published var showingShortcuts = false     // ? lists every shortcut in place of the cards
+    @Published var shortcutKeys: [GlobalShortcut: String] = [:]   // the shortcuts that work anywhere, as set
+    @Published var updateVersion: String?       // a newer Shelf is out (see Updater)
 
     struct TargetApp: Equatable {
         let bundle: String
@@ -183,13 +187,16 @@ struct ShelfView: View {
             .padding(.horizontal, 22)
 
             Group {
-                if list.isEmpty {
+                if model.showingShortcuts {
+                    ShortcutSheet(model: model).transition(.opacity)
+                } else if list.isEmpty {
                     emptyState.transition(.opacity)
                 } else {
                     cards(list).transition(.opacity)
                 }
             }
             .animation(Motion.fade, value: list.isEmpty)
+            .animation(Motion.fade, value: model.showingShortcuts)
 
             footer
                 .padding(.horizontal, 22)
@@ -253,6 +260,20 @@ struct ShelfView: View {
                 .fixedSize()
                 .help("macOS needs to allow Shelf to press ⌘V (Accessibility). Click to fix it.")
             }
+            if let version = model.updateVersion {
+                Button { model.actions?.showUpdate() } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: "arrow.down.circle.fill")
+                        Text("Shelf \(version) is out · Update…").underline()
+                    }
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(Color.accentColor)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .fixedSize()
+                .help("What's new, and how to update")
+            }
             ForEach(hints, id: \.self) { hint in
                 HStack(spacing: 4) {
                     Text(hint.key).font(.system(size: 11, weight: .semibold))
@@ -279,7 +300,7 @@ struct ShelfView: View {
             return [Hint("↩", "Paste \(model.stack.count) in order"), Hint("⌥↩", "All at once"), Hint("⌘J", "Join"),
                     Hint("⌘P", "Pin"), Hint("⌘⌫", "Delete"), Hint("⇧← →", "Mark more")]
         }
-        guard let item = model.selected else { return [Hint("⇥", "Next tab"), Hint("↑↓", "Filter")] }
+        guard let item = model.selected else { return [Hint("⇥", "Next tab"), Hint("↑↓", "Filter"), Hint("?", "All shortcuts")] }
         if item.concealed { return [Hint("↩", "Paste password")] }
         var hints: [Hint] = []
         let isFileLike = item.kind == .image || item.kind == .file
@@ -296,9 +317,9 @@ struct ShelfView: View {
         if item.canMarkup { hints.append(Hint("⌘E", "Markup")) }
         if isFileLike && !model.askBeforePasting { hints.append(Hint("⌘R", "Copy as File…")) }
         if model.query.isEmpty { hints.append(Hint("Space", "Preview")) }
-        hints.append(Hint("↑↓", "Filter"))
         if model.canUndo { hints.append(Hint("⌘Z", "Undo delete")) }
         hints.append(Hint("⌘", "Hold for more"))
+        if model.query.isEmpty { hints.append(Hint("?", "All shortcuts")) }
         return hints
     }
 

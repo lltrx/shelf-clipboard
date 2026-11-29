@@ -5,8 +5,10 @@ dependencies, so the project is easy to build and hack on.
 
 ## Ground rules
 
-- **Shelf is local-only by design.** It has no network code, no account, and no telemetry. Please
-  don't add any. Anything that sends clipboard data off the Mac is out of scope.
+- **Shelf is local-only by design.** It has no account and no telemetry. Its one network request is
+  the update check (once a day, can be turned off), and all of that code is in `Updater.swift`; a test
+  fails if network APIs show up anywhere else. Please don't add any other. Anything that sends
+  clipboard data off the Mac is out of scope.
 - Keep it dependency-free (Swift + SwiftUI + AppKit + the system `sqlite3` only).
 - Match the existing style: flat Apple-native look, keyboard-first, no shadows or badges.
 

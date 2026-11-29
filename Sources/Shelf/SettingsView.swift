@@ -23,6 +23,10 @@ protocol SettingsActions: AnyObject {
     func settingsChanged()
     /// Removes Shelf's old Accessibility entry and asks macOS again (see AppDelegate.fixAutoPaste).
     func fixAutoPaste()
+    /// Check Now: asks GitHub for the newest version and says what it found.
+    func checkForUpdatesNow()
+    /// Opens the welcome guide.
+    func showGuide()
 }
 
 /// The Settings window's state. Values live in UserDefaults (the same keys the app reads), so the
@@ -35,6 +39,7 @@ final class SettingsModel: ObservableObject {
     @Published private(set) var recording: Shortcut?
     @Published var shortcutMessage: String?
     @Published var loginMessage: String?
+    @Published var updateMessage: String?          // what Check Now found
     private let defaults = UserDefaults.standard
     private var observer: Any?
 
@@ -238,6 +243,31 @@ final class SettingsModel: ObservableObject {
 
     func allowAutoPaste() { actions?.fixAutoPaste() }
 
+    func showGuide() { actions?.showGuide() }
+
+    // MARK: Updates
+
+    static var version: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?" }
+
+    /// Once a day, ask GitHub for the newest version (see Updater). On unless turned off.
+    var checkForUpdates: Bool {
+        get { defaults.object(forKey: Updater.enabledKey) as? Bool ?? true }
+        set { set(newValue, Updater.enabledKey) }
+    }
+
+    var updateChannel: UpdateChannel {
+        get {
+            defaults.string(forKey: Updater.channelKey).flatMap(UpdateChannel.init(rawValue:))
+                ?? AppVersion(Self.version).map(UpdateCheck.defaultChannel(for:)) ?? .stable
+        }
+        set { set(newValue.rawValue, Updater.channelKey) }
+    }
+
+    func checkNow() {
+        updateMessage = "Checking…"
+        actions?.checkForUpdatesNow()
+    }
+
     func refresh() { objectWillChange.send() }
 }
 
@@ -342,11 +372,38 @@ struct SettingsView: View {
                     .font(.callout).foregroundStyle(.secondary)
             }
 
+            Section {
+                Toggle("Tell me when there's an update", isOn: binding(\.checkForUpdates))
+                Picker("Show", selection: binding(\.updateChannel)) {
+                    ForEach(UpdateChannel.allCases, id: \.self) { channel in
+                        Text(channel.title).tag(channel)
+                    }
+                }
+                .disabled(!settings.checkForUpdates)
+                LabeledContent("Shelf \(SettingsModel.version)") {
+                    HStack(spacing: 8) {
+                        if let message = settings.updateMessage {
+                            Text(message).foregroundStyle(.secondary)
+                        }
+                        Button("Check Now") { settings.checkNow() }
+                    }
+                }
+            } header: {
+                Text("Updates")
+            } footer: {
+                Text("Once a day Shelf asks GitHub for the list of its releases. Nothing else is sent, and nothing you copy ever leaves your Mac.")
+                    .font(.callout).foregroundStyle(.secondary)
+            }
+
             Section("General") {
                 Toggle("Launch at login", isOn: binding(\.launchAtLogin))
                 if let message = settings.loginMessage {
                     Text(message).font(.callout).foregroundStyle(.red)
                 }
+                LabeledContent("Welcome guide") {
+                    Button("Show…") { settings.showGuide() }
+                }
+                .help("The short tour Shelf shows the first time it starts")
             }
         }
         .formStyle(.grouped)

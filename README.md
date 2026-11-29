@@ -1,7 +1,8 @@
 # Shelf — local clipboard history
 
 A small native macOS clipboard manager (Swift/SwiftUI, no dependencies). Everything you copy stays on
-your Mac: no iCloud, no account, no network code. Free and open source (MIT).
+your Mac: no iCloud, no account, no tracking. The only thing Shelf asks the internet is whether there's
+a newer version (once a day, and you can turn it off). Free and open source (MIT).
 
 Press **⇧⌘V** anywhere for a row of everything you copied, and Return to paste it. Also:
 
@@ -13,6 +14,8 @@ Press **⇧⌘V** anywhere for a row of everything you copied, and Return to pas
   or date (`from:slack @today`).
 - Pinboards for things you paste often, with snippets like `{{date}}`.
 - Keys, tokens and passwords are masked and deleted after a few minutes; password managers are skipped.
+- A short welcome guide the first time, **?** in the shelf for every shortcut, and a note in the menu
+  bar when there's an update.
 
 ![Shelf 2.0: pasting formatted notes, marking up a receipt with an arrow and a blur, and grabbing text from the screen](docs/images/demo.gif)
 

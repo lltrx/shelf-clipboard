@@ -35,6 +35,12 @@ shelf_clipboard/
     ├── ImageEditorView.swift SwiftUI: Markup (arrows, boxes, highlights, text, blur, crop) in the paste box
     ├── Toast.swift          The short message at the bottom of the screen (Grab Text from Screen)
     ├── SettingsView.swift   SwiftUI: the Settings window and SettingsModel (reads/writes UserDefaults)
+    ├── Guide.swift          The welcome guide and What's New: GuideModel, and the window (GuideController)
+    ├── GuideView.swift      SwiftUI: the guide's screens, What's New, "Shelf lives here", the update window
+    ├── GuideFlow.swift      Which guide to show at launch, the guide's steps (Foundation only)
+    ├── ShortcutSheet.swift  SwiftUI: ? in the shelf, every shortcut in place of the cards
+    ├── Updater.swift        The daily update check (Shelf's only network code) and installing an update
+    ├── UpdateCheck.swift    Versions (AppVersion), reading GitHub's release list, what to tell you about (Foundation only)
     ├── PasteOptions.swift   Paste As options, text transforms, Markdown writer, hex colors (Foundation only)
     ├── ExportPlan.swift     Copy as File formats, file naming, paste box and editor state (Foundation only)
     ├── FileExport.swift     Image conversion (ImageIO), blur/crop, writing exports, pruning the Exports folder
@@ -156,6 +162,33 @@ marked, ⌘P pins them all, ⌘⌫ deletes them all and ⌘J (`joinMarked`) make
 them. Deletes go through `deleteItems`, which keeps an `ItemSnapshot` of each card (content, formats,
 board, OCR, expiry) in `undoGroups` (the last 20); ⌘Z (`undoDelete`) restores the newest group with
 `Store.restore`, at their original dates.
+
+**The welcome guide (Guide.swift, GuideView.swift, GuideFlow.swift).** At launch, before anything
+saves a setting, `guideAtLaunch` asks `GuideFlow.atLaunch`: no `guideSeenVersion` and no history or
+settings → the whole guide; someone who used Shelf before and is now on a series with a What's New
+screen (`GuideFlow.whatsNewSeries`, "2.1") → What's New, once per series; otherwise nothing. Then
+`guideSeenVersion` is set to this version. Bump `whatsNewSeries` and rewrite `WhatsNewView` when a
+release deserves a What's New. The guide is a dark 760 × 500 window drawn at that size and scaled to
+fit the window, which lets it shrink into the menu bar icon at the end (`GuideController.finish`).
+It follows the app through `GuideController`: `shelfOpened`/`shelfClosed` (from `show`/`hide`) tick
+off "Try it" and move the window out of the shelf's way; `captured` notices the sample line being
+copied by hand; a 0.5 s timer watches `AXIsProcessTrusted` so "Auto-paste" turns green on its own.
+Shelf has no Edit menu, so `handleGuideKey` passes ⌘V/⌘C/⌘X/⌘A to the guide's text box; that is also
+how Return in the shelf pastes into it. The first run turns on Open at Login when "Make it yours"
+appears (its switch shows it, and can turn it off).
+
+**Updates (Updater.swift, UpdateCheck.swift).** The only network code. A minute after launch, then
+hourly, if `checkForUpdates` is on (default) and a day has passed since `lastUpdateCheck`, one GET to
+`api.github.com/repos/lltrx/shelf-clipboard/releases` (ephemeral session, `Shelf/<version>` user
+agent). The answer is kept in `lastReleaseList`, so a restart knows about an update without asking
+again. `UpdateCheck.available` picks the newest release on the channel (`updateChannel`: stable, or
+beta, the default when running a beta) that is newer than this one and not `skippedUpdate`. A newer
+one sets `ShelfModel.updateVersion` and the menu bar icon's dot (`iconWithDot`); the update window
+(`UpdateView`) opens only from the menu, the shelf's footer or Check Now. **Update** writes
+`Update Shelf.command` to the temp folder (wait for Shelf to quit, `brew upgrade --cask
+lltrx/tap/<cask>`, `open -a Shelf`), opens it in Terminal and quits; without a Homebrew Caskroom
+entry it opens the release page. Releases need nothing extra: `release.sh` already publishes the
+GitHub release (and the cask), and betas are GitHub pre-releases.
 
 **Secrets (SecretScanner.swift).** Each new text or link capture is checked with a few regular
 expressions (private keys, AWS/GitHub/Slack/Google/Stripe/OpenAI/Anthropic keys, JWTs,

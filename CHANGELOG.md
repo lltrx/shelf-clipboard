@@ -6,6 +6,26 @@ All notable changes to Shelf are documented here. The format is based on
 
 ## [Unreleased]
 
+## [2.1.0] - Unreleased
+
+### Added
+- **A welcome guide** the first time Shelf starts: try ⇧⌘V on a line it gives you, allow auto-paste
+  (it notices the moment you do, then you paste into a box to see it work), pick how Return pastes and
+  whether Shelf opens at login, see four more tricks (⌘K, ⌘E, ⇧⌘2, search), and finish with the
+  window shrinking into the menu bar icon. Reopen it from the menu bar (**Welcome Guide…**) or Settings.
+- **What's New:** people updating from 2.0 see one screen about what's new instead of the welcome.
+- **Every shortcut, one key away:** press **?** in the shelf (with the search empty) to see them all.
+- **Update notices:** once a day Shelf asks GitHub for the newest version number. When there's a newer
+  one, the menu bar icon gets a dot, and the menu and the bottom of the shelf say so. Its window shows
+  what's new, with **Update** (Homebrew installs: `brew upgrade` runs in Terminal and the new Shelf
+  opens) or **Download**, plus **Later** and **Skip This Version**. Turn it off, choose betas too, or
+  **Check Now** in **Settings → Updates**.
+
+### Changed
+- **Privacy:** the update check is Shelf's only network request. It sends nothing about you, all of
+  it lives in `Updater.swift` (a test keeps it there), and it can be turned off. README, INSTALL and
+  SECURITY say so.
+
 ## [2.0.1] - 2026-11-19
 
 ### Fixed

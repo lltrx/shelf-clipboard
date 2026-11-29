@@ -1,8 +1,13 @@
 # Shelf user guide
 
 Shelf keeps everything you copy on your Mac (text, links, images, files) and lets you paste any of it
-again from a row of cards at the bottom of the screen. Nothing is sent anywhere: no iCloud, no account,
-no subscription.
+again from a row of cards at the bottom of the screen. Nothing you copy is sent anywhere: no iCloud, no
+account, no subscription. (The only thing Shelf asks the internet is whether there's a newer version;
+see [Updates](#updates).)
+
+The first time Shelf starts, a short **welcome guide** walks you through it: you copy a line, open the
+shelf, allow auto-paste and paste into a box, choose a few settings, and see four more tricks. Open it
+again any time: menu bar icon → **Welcome Guide…**, or **Settings → General → Welcome guide**.
 
 ## Everyday use
 
@@ -14,7 +19,8 @@ no subscription.
 Press **Esc** or click anywhere else to close the shelf.
 
 The bar at the bottom of the shelf always shows what the keys do for the selected card. **Hold ⌘** for
-a moment to see every ⌘ shortcut there, and the numbers ⌘1–⌘9 on the first nine cards.
+a moment to see every ⌘ shortcut there, and the numbers ⌘1–⌘9 on the first nine cards. Press **?**
+(with the search empty) to see every shortcut in place of the cards; **?** or **Esc** puts them back.
 
 ## All shortcuts
 
@@ -47,6 +53,7 @@ in **Settings** (⌘,).
 | ⌘⌫ | Delete the card, or the marked cards |
 | ⌘Z | Bring back the cards you just deleted |
 | ⌘, | Settings |
+| ? | Every shortcut, in place of the cards (when the search field is empty) |
 | Esc | Close the preview, then the shelf |
 
 Right-click any card for the same actions with the mouse. You can also **drag a card** out of the shelf
@@ -276,8 +283,10 @@ Click the clipboard icon in the menu bar, or the **⋯** button at the top right
 menu below. The ⋯ button is handy when your menu bar is crowded: on Macs with a notch, macOS hides menu
 bar icons that don't fit, and Shelf's may be one of them.
 
+- **Shelf 2.2 Is Available…** (only when there's an update; the icon also gets a dot): see [Updates](#updates).
 - **Pause Capture:** stop recording copies (and screenshots) until you turn it back on.
 - **Settings…** (⌘,): see below.
+- **Welcome Guide…:** the tour Shelf shows the first time.
 - **Export Pinboards… / Import Pinboards…:** save your pinboards to a file, or bring them back.
 - **Show History Folder:** where everything is stored.
 - **Forget Last 5 Minutes:** delete what you copied in the last five minutes (pinned cards stay).
@@ -301,11 +310,34 @@ bar icons that don't fit, and Shelf's may be one of them.
 - **Delete passwords and keys after:** 1, 5 (the default) or 15 minutes, 1 hour, or never. See Privacy.
 - **Add screenshots:** put new screenshots in the shelf (on).
 - **Ignored apps:** apps whose copies are never recorded. **Add App…**, or ⓧ to record one again.
+- **Updates:** whether Shelf checks for a newer version once a day (on), whether to hear about betas
+  too, and **Check Now**.
 - **Launch at login:** start Shelf automatically.
+- **Welcome guide:** show the tour again.
+
+## Updates
+
+Once a day Shelf asks GitHub for the list of its releases. If there's a newer one, the menu bar icon
+gets a small dot, the menu starts with **Shelf 2.2 Is Available…**, and the bottom of the shelf says
+**Shelf 2.2 is out · Update…**. Nothing pops up by itself.
+
+Either one opens a window with what's new in it:
+
+- **Update** (if you installed with Homebrew): Shelf quits, Terminal runs
+  `brew upgrade --cask lltrx/tap/shelf-clipboard`, and the new Shelf opens.
+- **Download** (otherwise): the release page opens; download the zip and replace Shelf in Applications.
+- **Later** closes the window (the dot stays); **Skip This Version** hides this one until a newer one
+  comes out.
+
+The request carries nothing about you: no cookies, no identifiers, just "Shelf/2.1.0" as its user
+agent, which GitHub requires. Turn it off in **Settings → Updates**, and Shelf never connects to
+anything. If you run a beta, it tells you about newer betas too; change that in Settings.
 
 ## Privacy and storage
 
 - Everything stays in `~/Library/Application Support/Shelf/` on your Mac, readable only by your account.
+- The update check is Shelf's only network request, and it sends nothing about you or what you copy
+  (see [Updates](#updates)).
 - **Passwords from password managers are not recorded.** 1Password, Bitwarden, Apple Passwords and
   similar apps mark the passwords they copy as concealed; Shelf skips those. ⌘V still pastes them as
   usual. While one is on the clipboard, the first card in History is a 🔒 **Password** card (the

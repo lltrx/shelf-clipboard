@@ -112,8 +112,13 @@ Only pinboards move this way, not History.
 
 ## Privacy
 
-Shelf has no network code and no account. It records what you copy in a database on your Mac that only
-your user account can read.
+Shelf has no account and sends nothing you copy anywhere. It records what you copy in a database on
+your Mac that only your user account can read.
+
+- **The update check** is Shelf's only network request: once a day it asks GitHub for the list of Shelf's
+  releases, so it can tell you when there's a newer one. The request carries nothing about you (no
+  cookies, no identifiers). Turn it off in **Settings → Updates**; Shelf then never connects to
+  anything. Installing an update is always your click.
 
 - Passwords copied from password managers are skipped.
 - Keys, tokens and passwords copied from ordinary text (API keys, `password=…`, card numbers…) are
