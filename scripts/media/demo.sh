@@ -99,6 +99,7 @@ case "${1:-}" in
     if defaults export "$BUNDLE" "$PREFS" 2>/dev/null; then defaults delete "$BUNDLE" 2>/dev/null || true; fi
     defaults write "$BUNDLE" addScreenshots -bool false
     defaults write "$BUNDLE" secretMinutes -float 60   # the demo key card stays put for the whole shoot
+    defaults write "$BUNDLE" guideSeenVersion 99       # no welcome guide or What's New over the shots
     open -a Shelf
     sleep 2
     echo "Sandbox on: Shelf is empty, with default settings."

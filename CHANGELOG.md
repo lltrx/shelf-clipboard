@@ -6,7 +6,7 @@ All notable changes to Shelf are documented here. The format is based on
 
 ## [Unreleased]
 
-## [2.1.0] - Unreleased
+## [2.1.0] - 2026-11-29
 
 ### Added
 - **A welcome guide** the first time Shelf starts: try ⇧⌘V on a line it gives you, allow auto-paste

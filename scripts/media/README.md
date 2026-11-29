@@ -126,7 +126,8 @@ How to take each one:
 
 - Open the state with key presses, waiting about 0.6 s between steps (`sleep 0.6`).
 - Find the window with `scripts/media/demo.sh windows`. The shelf is the wide window at the bottom, about
-  312 points tall; the paste box sits above it; Settings is titled "Shelf Settings".
+  312 points tall; the paste box sits above it; Settings is titled with its tab ("General"); the
+  welcome guide is titled "Welcome to Shelf".
 - Capture it with `shot-window ID FILE`, which keeps a single window and leaves out the shadow. When the
   shot needs two windows (a box and the card under it), use `shot-rect X,Y,W,H FILE` with a rectangle
   around both, plus 12 points of margin.
@@ -143,9 +144,10 @@ How to take each one:
 | `search.png` | `press cmd+shift+v`, `type "confirmation"` | The shelf filtered to the receipt alone (found by the text inside the image), the search field showing "confirmation". ("order" also finds the snippet.) |
 | `preview.png` | shelf open, receipt selected, `press space` | The large preview above the shelf: the receipt, with the text Shelf read from it beside it. `shot-window` on the preview window. |
 | `pinboards.png` | shelf open, `press tab` to "Replies" | The Replies pinboard with the snippet card (`{{clipboard}}`, `{{date}}`). |
-| `settings.png` | shelf open, `press cmd+,` | The Settings window at the top: Shortcuts (⇧⌘V, ⌥⇧⌘V, ⇧⌘2) and the start of Pasting. `shot-window`. Close it with `press cmd+w`. |
+| `settings.png` | shelf open, `press cmd+,` | Settings on its **General** tab: the five tabs in the toolbar (General, Shortcuts, Pasting, Privacy, Updates), the green "Auto-paste and Screen Recording are allowed" line (if it's the orange card, Shelf lacks a permission: say so and stop), Open Shelf at login, Add screenshots, Welcome guide. `shot-window`. Leave it open for the next shot. |
+| `welcome.png` | Settings open on General: take a screenshot of the window, find **Show…** next to Welcome guide, and click it (`mouse click X Y`). Wait 2.5 s for the icon to build. | The welcome guide's first screen: the Shelf icon with its three cards, "Everything you copy, ready to paste.", the step dots and **Get started**. `shot-window` on the guide window. Then `press esc` twice (Skip, then close) and close Settings with `press cmd+w`. |
 
-After all eight, shrink them and copy them into the repository:
+After all nine, shrink them and copy them into the repository:
 
 ```sh
 scripts/media/demo.sh shrink /tmp/shelf-shots/*.png
@@ -307,6 +309,15 @@ To redo only some images (for example after a Shelf update changed them), run st
 take just those shots from step 5, shrink them, copy them into `docs/images/`, then run step 8. Commit
 with a message naming the images. The README doesn't change. Install the Shelf version you're
 shooting first (`brew upgrade --cask shelf-clipboard`) and check it in the Shelf menu.
+
+**For Shelf 2.1.0:** retake `settings.png` (Settings now has tabs; shoot the General tab) and take the
+new `welcome.png`. In the README, replace the Settings image line with this table:
+
+```markdown
+| The welcome guide | Settings |
+|---|---|
+| ![The welcome guide: "Everything you copy, ready to paste."](docs/images/welcome.png) | ![Settings, General: permissions, open at login, screenshots, the welcome guide](docs/images/settings.png) |
+```
 
 **For Shelf 2.0.1:** retake `paste-as.png` (the menu now opens upward and shows everything down to Copy
 as File) and `paste-box.png` (the Size buttons now keep their labels). Keep the same framing and

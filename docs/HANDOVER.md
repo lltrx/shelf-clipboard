@@ -289,7 +289,9 @@ swift test                      # unit tests (each uses a temp folder, never you
    INSTALL.md and USER_GUIDE.md attached. The release notes start with this version's CHANGELOG
    section. Finally it updates the Homebrew cask in
    [lltrx/homebrew-tap](https://github.com/lltrx/homebrew-tap) (`Casks/shelf-clipboard.rb`) to the new
-   version and checksum. Requires `gh` authenticated as a maintainer.
+   version and checksum, and `Casks/shelf-clipboard@beta.rb` too unless it holds a beta of something
+   newer (Shelf tells beta users about the release, and Update upgrades their beta cask). Requires
+   `gh` authenticated as a maintainer.
 
 **Beta builds** (for testing on another Mac without the source): change `.github/beta-version` (e.g.
 to `1.6.0-beta.2`) and push it on any branch, or push a tag like `v1.6.0-beta.2`.

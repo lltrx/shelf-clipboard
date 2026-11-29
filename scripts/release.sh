@@ -87,3 +87,17 @@ if CASK=$(gh api "$CASK_API" --jq .content | base64 -d) && [ -n "$CASK" ]; then
 else
   echo "warning: couldn't read the Homebrew cask; update version and sha256 in lltrx/homebrew-tap by hand" >&2
 fi
+
+# Beta users get the release too (Shelf tells them about it, and its Update button upgrades the beta
+# cask), unless the beta cask already has a beta of something newer.
+BETA_API=repos/lltrx/homebrew-tap/contents/Casks/shelf-clipboard@beta.rb
+if BETA=$(gh api "$BETA_API" --jq .content | base64 -d) && [ -n "$BETA" ]; then
+  BETA_VERSION=$(printf '%s\n' "$BETA" | sed -nE 's/^  version "(.*)"/\1/p')
+  BETA_BASE=${BETA_VERSION%%-*}   # 2.1.0-beta.2 → 2.1.0
+  if [ "$(printf '%s\n%s\n' "$BETA_BASE" "$VERSION" | sort -V | tail -1)" = "$VERSION" ]; then
+    NEW_BETA=$(printf '%s\n' "$BETA" | sed -E "s/^  version \".*\"/  version \"$VERSION\"/; s/^  sha256 \".*\"/  sha256 \"$SHA\"/")
+    gh api -X PUT "$BETA_API" -f message="shelf-clipboard@beta $VERSION" \
+      -f content="$(printf '%s\n' "$NEW_BETA" | base64)" -f sha="$(gh api "$BETA_API" --jq .sha)" >/dev/null
+    echo "Updated the beta cask to $VERSION too"
+  fi
+fi
