@@ -49,6 +49,7 @@ struct GuideRoot: View {
             .scaleEffect(scale)
             .frame(width: geo.size.width, height: geo.size.height)
         }
+        .ignoresSafeArea()   // the design runs under the transparent title bar; without this it was shrunk and framed
         .background(GuideStyle.window)
         .foregroundStyle(GuideStyle.text)
         .environment(\.colorScheme, .dark)
@@ -671,13 +672,10 @@ private struct PersonalizeScreen: View {
             Heading(title: "Make it yours.", subtitle: "Change any of this later in Settings (⌘,).")
             VStack(spacing: 0) {
                 row("Return pastes", "Bold, links and lists, or just the words. ⇧↩ always does the other.") {
-                    Picker("Return pastes", selection: binding(\.plainByDefault)) {
-                        Text("With formatting").tag(false)
-                        Text("Plain text").tag(true)
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .fixedSize()
+                    GuideChoice(options: [("With formatting", "textformat"), ("Plain text", "text.alignleft")],
+                                selection: Binding(get: { settings.plainByDefault ? 1 : 0 },
+                                                   set: { settings.plainByDefault = $0 == 1 }))
+                        .accessibilityLabel("Return pastes")
                 }
                 divider
                 row("Open Shelf at login", "So \(model.openShortcut) is always there.") {
@@ -730,6 +728,52 @@ private struct PersonalizeScreen: View {
             settings[keyPath: key] = $0
             GuideSound.tick.play()
         })
+    }
+}
+
+/// A choice of two or three, in the guide's style: a dark track, and a lighter pill that slides to the
+/// one chosen.
+private struct GuideChoice: View {
+    let options: [(title: String, symbol: String)]
+    @Binding var selection: Int
+    @Namespace private var pill
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(options.indices, id: \.self) { i in
+                let on = selection == i
+                Button {
+                    guard !on else { return }
+                    GuideSound.tick.play()
+                    withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) { selection = i }
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: options[i].symbol).font(.system(size: 12, weight: .semibold))
+                        Text(options[i].title).font(.system(size: 13, weight: .semibold))
+                    }
+                    .foregroundStyle(on ? GuideStyle.text : GuideStyle.secondary)
+                    .padding(.horizontal, 12)
+                    .frame(height: 30)
+                    .background {
+                        if on {
+                            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                .fill(rgb(0x4A4B52))
+                                .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                    .strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
+                                .shadow(color: .black.opacity(0.35), radius: 3, y: 1)
+                                .matchedGeometryEffect(id: "pill", in: pill)
+                        }
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+        .padding(3)
+        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(GuideStyle.key))
+        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
+        .fixedSize()
     }
 }
 
@@ -1406,6 +1450,7 @@ struct UpdateView: View {
         .padding(.top, 46)
         .frame(width: 560, height: 520)
         .background(GuideStyle.window)
+        .ignoresSafeArea()
         .foregroundStyle(GuideStyle.text)
         .environment(\.colorScheme, .dark)
     }

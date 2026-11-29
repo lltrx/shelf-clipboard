@@ -234,9 +234,11 @@ final class SettingsModel: ObservableObject {
 
     func allowScreenCapture() { _ = Self.askForScreenCapture() }
 
-    /// The first time, asks macOS, which shows its own prompt. After that (macOS asks only once), opens
-    /// the Screen Recording settings and returns true. (The request answers false right away, even
-    /// while its prompt is up, so whether it was asked is remembered.)
+    /// The first time, asks macOS, which shows its own prompt, and returns false. After that macOS
+    /// doesn't ask again, and a "Shelf" left in the list by an earlier build can look switched on and
+    /// still not count (each beta is a new app to macOS, as with Auto-paste). So the entry is cleared,
+    /// macOS asks again, the Screen Recording settings open, and this returns true. (The request
+    /// answers false right away, even while its prompt is up, so whether it was asked is remembered.)
     static func askForScreenCapture() -> Bool {
         let defaults = UserDefaults.standard
         guard defaults.bool(forKey: "askedScreenCapture") else {
@@ -244,6 +246,11 @@ final class SettingsModel: ObservableObject {
             _ = CGRequestScreenCaptureAccess()
             return false
         }
+        let reset = Process()
+        reset.executableURL = URL(fileURLWithPath: "/usr/bin/tccutil")
+        reset.arguments = ["reset", "ScreenCapture", Bundle.main.bundleIdentifier ?? "com.turkifaisal.shelf"]
+        if (try? reset.run()) != nil { reset.waitUntilExit() }
+        _ = CGRequestScreenCaptureAccess()
         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") {
             NSWorkspace.shared.open(url)
         }
@@ -323,6 +330,7 @@ final class SettingsTabs: NSTabViewController {
         measures.append { [weak hosting] in
             hosting?.sizeThatFits(in: CGSize(width: Self.width, height: 10_000)) ?? .zero
         }
+        hosting.title = title   // the window shows it as its title
         let item = NSTabViewItem(viewController: hosting)
         item.label = title
         item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: title)
@@ -564,7 +572,7 @@ private struct PermissionsCard: View {
                         allowedLabel()
                     } else {
                         Button("Allow…") { settings.allowScreenCapture() }
-                            .help("Privacy & Security → Screen & System Audio Recording")
+                            .help("Opens Privacy & Security → Screen & System Audio Recording. Also clears an old Shelf entry that looks on but no longer counts. macOS reopens Shelf after you switch it on.")
                     }
                 }
             }

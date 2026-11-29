@@ -1472,7 +1472,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, ShelfA
         guard CGPreflightScreenCaptureAccess() else {
             // The first time, macOS shows its own prompt; after that, the setting has to be turned on.
             if SettingsModel.askForScreenCapture() {
-                toast.show("Allow Shelf in Screen Recording, then try again", symbol: "lock.shield")
+                toast.show("Switch Shelf on in Screen Recording (macOS reopens it), then try again", symbol: "lock.shield")
             }
             return
         }
