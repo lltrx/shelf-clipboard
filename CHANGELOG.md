@@ -22,6 +22,10 @@ All notable changes to Shelf are documented here. The format is based on
   **Check Now** in **Settings → Updates**.
 
 ### Changed
+- **Settings has tabs:** General, Shortcuts, Pasting, Privacy and Updates, in the toolbar like other
+  Mac apps, and the window fits each one. Auto-paste and Screen Recording are together in one card at
+  the top of General, saying what each is for; once both are allowed it folds into one line. Every
+  explanation sits under its own setting. Privacy also has Forget Last 5 Minutes and Clear History.
 - **Privacy:** the update check is Shelf's only network request. It sends nothing about you, all of
   it lives in `Updater.swift` (a test keeps it there), and it can be turned off. README, INSTALL and
   SECURITY say so.

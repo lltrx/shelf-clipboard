@@ -183,6 +183,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, ShelfA
 
         updater.onChange = { [unowned self] release in
             model.updateVersion = release?.version.description
+            settings.availableUpdate = release?.version.description
             updateStatusIcon()
         }
         updater.start()
@@ -1581,11 +1582,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, ShelfA
     @objc func showSettings() {
         if shelfOpen { hide(animated: false) }
         if settingsWindow == nil {
-            let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 500, height: 640),
-                                  styleMask: [.titled, .closable], backing: .buffered, defer: false)
-            window.title = "Shelf Settings"
+            // Tabs in the toolbar (General, Shortcuts, Pasting, Privacy, Updates); the window
+            // takes each tab's height.
+            let tabs = SettingsTabs(settings: settings)
+            let window = NSWindow(contentViewController: tabs)
+            window.styleMask = [.titled, .closable]
+            window.toolbarStyle = .preference
             window.isReleasedWhenClosed = false
-            window.contentView = NSHostingView(rootView: SettingsView(settings: settings))
+            tabs.fitWindow(animated: false)
             window.center()
             NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window,
                                                    queue: .main) { [weak self] _ in
@@ -1858,9 +1862,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, ShelfA
 
     /// Check Now in Settings: says what it found, and shows a newer version right away.
     func checkForUpdatesNow() {
-        updater.check { [weak self] release, message in
+        updater.check { [weak self] release, reached in
             guard let self else { return }
-            settings.updateMessage = message
+            settings.updateState = reached ? .idle : .failed
             if release != nil { showUpdate() }
         }
     }
@@ -1957,12 +1961,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, ShelfA
     }
 
     /// Deletes what was copied (or pasted) in the last 5 minutes; pinned cards stay.
-    @objc private func forgetRecent() {
+    @objc func forgetRecent() {
         store.deleteRecent(since: Date().addingTimeInterval(-300))
         reload()
+        toast.show("Forgot what you copied in the last 5 minutes", symbol: "clock.arrow.circlepath")
     }
 
-    @objc private func clearHistory() {
+    @objc func clearHistory() {
         NSApp.activate()
         let alert = NSAlert()
         alert.messageText = "Clear unpinned history?"

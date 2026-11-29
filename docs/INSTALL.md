@@ -50,12 +50,12 @@ Accessibility again; if so, remove Shelf from the Accessibility list with **−*
 
 ## First run
 
-1. A clipboard icon appears in the menu bar. Shelf has no Dock icon; that is normal.
-2. Copy something, press **⇧⌘V**, and press **Return** on a card. macOS asks for **Accessibility**
-   permission, which Shelf needs to paste into other apps for you. Click **Open System Settings** and
-   turn **Shelf** on. Until then, Return only copies (the shelf says so, with a link to fix it).
-3. Open **Settings** (menu bar icon → **Settings…**, or **⌘,** in the shelf) and turn on
-   **Launch at login**.
+1. A clipboard icon appears in the menu bar (Shelf has no Dock icon; that is normal), and the
+   **welcome guide** opens. It takes about a minute: copy a line, open the shelf with **⇧⌘V**, allow
+   **Accessibility** (Shelf needs it to paste into other apps for you; until then Return only copies),
+   and choose whether Shelf opens at login.
+2. Skipped it? Open it again from the menu bar icon → **Welcome Guide…**. Permissions are also at the
+   top of **Settings → General** (menu bar icon → **Settings…**, or **⌘,** in the shelf).
 
 macOS may ask for two more permissions later, only when you use the feature:
 
@@ -102,7 +102,7 @@ Only pinboards move this way, not History.
 
 ## Uninstalling
 
-1. Menu bar icon → **Settings…** → turn off **Launch at login**, then menu bar icon → **Quit Shelf**.
+1. Menu bar icon → **Settings…** → **General** → turn off **Open Shelf at login**, then menu bar icon → **Quit Shelf**.
 2. Installed with Homebrew: `brew uninstall --cask shelf-clipboard`. Otherwise move **Shelf.app** to
    the Trash.
 3. Remove it from **System Settings → Privacy & Security → Accessibility** (select it, click **−**).

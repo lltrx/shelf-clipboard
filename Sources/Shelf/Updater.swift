@@ -11,7 +11,7 @@ final class Updater {
     static let enabledKey = "checkForUpdates"
     static let channelKey = "updateChannel"
     static let skippedKey = "skippedUpdate"
-    private static let lastCheckKey = "lastUpdateCheck"
+    static let lastCheckKey = "lastUpdateCheck"
     private static let cacheKey = "lastReleaseList"   // GitHub's last answer, so a restart remembers it
 
     let current: AppVersion
@@ -20,7 +20,7 @@ final class Updater {
     var onChange: (Release?) -> Void = { _ in }
     private var timer: Timer?
     private var checking = false
-    private var waiting: [(Release?, String) -> Void] = []
+    private var waiting: [(Release?, Bool) -> Void] = []
 
     init(currentVersion: String) {
         current = AppVersion(currentVersion) ?? AppVersion("0")!
@@ -50,9 +50,9 @@ final class Updater {
         check { _, _ in }
     }
 
-    /// Asks GitHub now. `done` gets the newer release (if any) and a line for Settings. Check Now in
-    /// Settings calls this even when the daily check is off.
-    func check(done: @escaping (Release?, String) -> Void) {
+    /// Asks GitHub now. `done` gets the newer release (if any) and whether GitHub answered. Check Now
+    /// in Settings calls this even when the daily check is off.
+    func check(done: @escaping (Release?, Bool) -> Void) {
         waiting.append(done)
         guard !checking else { return }   // the answer to the check under way goes to both
         checking = true
@@ -68,14 +68,13 @@ final class Updater {
                 self.waiting = []
                 guard (response as? HTTPURLResponse)?.statusCode == 200, let data,
                       !UpdateCheck.releases(from: data).isEmpty else {
-                    waiting.forEach { $0(nil, "Couldn't reach GitHub. Try again later.") }
+                    waiting.forEach { $0(nil, false) }
                     return
                 }
                 UserDefaults.standard.set(Date(), forKey: Self.lastCheckKey)
                 UserDefaults.standard.set(data, forKey: Self.cacheKey)
                 let found = self.evaluate(data, force: true)
-                let message = found.map { "Shelf \($0.version) is available." } ?? "You have the newest version."
-                waiting.forEach { $0(found, message) }
+                waiting.forEach { $0(found, true) }
             }
         }.resume()
         session.finishTasksAndInvalidate()

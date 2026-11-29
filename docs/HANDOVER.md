@@ -34,7 +34,8 @@ shelf_clipboard/
     ├── ExportView.swift     SwiftUI: the paste box (rename, resize, convert) and its arrow shape
     ├── ImageEditorView.swift SwiftUI: Markup (arrows, boxes, highlights, text, blur, crop) in the paste box
     ├── Toast.swift          The short message at the bottom of the screen (Grab Text from Screen)
-    ├── SettingsView.swift   SwiftUI: the Settings window and SettingsModel (reads/writes UserDefaults)
+    ├── SettingsView.swift   Settings: SettingsModel (reads/writes UserDefaults), the tabs (SettingsTabs, an
+    │                        NSTabViewController in the toolbar) and each tab in SwiftUI
     ├── Guide.swift          The welcome guide and What's New: GuideModel, and the window (GuideController)
     ├── GuideView.swift      SwiftUI: the guide's screens, What's New, "Shelf lives here", the update window
     ├── GuideFlow.swift      Which guide to show at launch, the guide's steps (Foundation only)

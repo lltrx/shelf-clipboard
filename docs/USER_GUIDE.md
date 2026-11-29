@@ -294,26 +294,32 @@ bar icons that don't fit, and Shelf's may be one of them.
 
 ## Settings
 
-**⌘,** in the shelf, or **Settings…** in the Shelf menu.
+**⌘,** in the shelf, or **Settings…** in the Shelf menu. Five tabs:
 
-- **Shortcuts:** Open Shelf, Paste previous copy and Grab text from screen. Click one and press the new
-  keys (with ⌘, ⌥ or ⌃). It works at once; if another app already has those keys, Shelf says so and
-  keeps the old ones. ↺ goes back to the default; ⓧ turns the last two off.
-- **Screen Recording:** whether Grab text from screen is allowed, with a button to allow it.
-- **Return pastes:** with formatting or plain text, and the apps you've set differently.
-- **Remove tracking from copied links:** see Privacy (on).
-- **Ask before pasting images and files:** Return opens the box to rename, resize, convert, blur or
-  crop first (on).
-- **Auto-paste:** whether Shelf may press ⌘V for you, with a button to allow it.
-- **Keep history for:** 1 week, 2 weeks, 1 month (the default), 3 months, 1 year or forever. Pinned
-  cards are always kept. A shorter time deletes older cards right away.
-- **Delete passwords and keys after:** 1, 5 (the default) or 15 minutes, 1 hour, or never. See Privacy.
-- **Add screenshots:** put new screenshots in the shelf (on).
-- **Ignored apps:** apps whose copies are never recorded. **Add App…**, or ⓧ to record one again.
-- **Updates:** whether Shelf checks for a newer version once a day (on), whether to hear about betas
-  too, and **Check Now**.
-- **Launch at login:** start Shelf automatically.
-- **Welcome guide:** show the tour again.
+- **General**
+  - **Permissions** at the top: **Auto-paste** (lets Return paste for you; without it Return only
+    copies) and **Screen Recording** (for Grab text from screen), each with a button to allow it.
+    Once both are allowed, this folds into one green line.
+  - **Open Shelf at login** and **Add screenshots to the shelf** (on).
+  - **Welcome guide:** show the tour again.
+- **Shortcuts:** Open the shelf, Paste the previous copy and Grab text from screen. Click one and press
+  the new keys (with ⌘, ⌥ or ⌃). It works at once; if another app already has those keys, Shelf says so
+  and keeps the old ones. ↺ goes back to the default; ⓧ turns the last two off.
+- **Pasting**
+  - **Return pastes:** with formatting or plain text.
+  - **Apps with their own style:** the apps you've set differently (set one from the shelf's bottom
+    right while pasting into that app).
+  - **Ask before pasting images and files:** Return opens the box to rename, resize, convert, blur or
+    crop first (on).
+  - **Remove tracking from copied links:** see Privacy (on).
+- **Privacy**
+  - **Keep history for:** 1 week, 2 weeks, 1 month (the default), 3 months, 1 year or forever. Pinned
+    cards are always kept. A shorter time deletes older cards right away.
+  - **Delete passwords and keys after:** 1, 5 (the default) or 15 minutes, 1 hour, or never. See Privacy.
+  - **Ignored apps:** apps whose copies are never recorded. **Add App…**, or ⓧ to record one again.
+  - **Forget Last 5 Minutes** and **Clear History…** (pinned cards stay).
+- **Updates:** your version and whether it's the newest, **Check Now**, whether Shelf checks once a day
+  (on), and whether to hear about betas too.
 
 ## Updates
 
