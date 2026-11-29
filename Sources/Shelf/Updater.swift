@@ -74,7 +74,7 @@ final class Updater {
                 UserDefaults.standard.set(Date(), forKey: Self.lastCheckKey)
                 UserDefaults.standard.set(data, forKey: Self.cacheKey)
                 let found = self.evaluate(data, force: true)
-                let message = found.map { "Shelf \($0.version) is available." } ?? "Shelf \(self.current) is the newest version."
+                let message = found.map { "Shelf \($0.version) is available." } ?? "You have the newest version."
                 waiting.forEach { $0(found, message) }
             }
         }.resume()

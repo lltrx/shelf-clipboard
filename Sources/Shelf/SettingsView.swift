@@ -370,6 +370,7 @@ struct SettingsView: View {
             } footer: {
                 Text("Nothing copied in these apps is recorded. Password managers are always skipped.")
                     .font(.callout).foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)   // newer SDKs align footers to the right
             }
 
             Section {
@@ -393,6 +394,7 @@ struct SettingsView: View {
             } footer: {
                 Text("Once a day Shelf asks GitHub for the list of its releases. Nothing else is sent, and nothing you copy ever leaves your Mac.")
                     .font(.callout).foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)   // newer SDKs align footers to the right
             }
 
             Section("General") {
