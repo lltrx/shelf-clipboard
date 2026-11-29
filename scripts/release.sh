@@ -51,6 +51,13 @@ if [[ "$SIGNATURE" == *"Authority=Developer ID Application"* ]]; then
   ditto -c -k --keepParent build/Shelf.app "$ZIP"
   spctl --assess --type execute --verbose build/Shelf.app
   NOTES_GATEKEEPER="Shelf is signed with an Apple Developer ID and notarized, so it opens normally."
+elif [ "${SHELF_ALLOW_SELF_SIGNED:-}" != 1 ]; then
+  # Publishing anyway would put an un-notarized build in front of everyone (Homebrew included):
+  # macOS blocks it until Open Anyway, and Auto-paste and Screen Recording have to be allowed again.
+  echo "error: this Mac has no Developer ID Application certificate, so $ZIP can't be notarized." >&2
+  echo "Run the release on the Mac that has it (docs/HANDOVER.md, \"Code signing\"), or set" >&2
+  echo "SHELF_ALLOW_SELF_SIGNED=1 to publish a self-signed build anyway. Nothing was published." >&2
+  exit 1
 fi
 
 
