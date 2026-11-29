@@ -127,6 +127,8 @@ final class Updater {
             NSWorkspace.shared.open(release.page)
             return
         }
+        // Betas aren't notarized, so macOS would block the new one; the beta cask's notes say to do this.
+        let unquarantine = cask.hasSuffix("@beta") ? "xattr -dr com.apple.quarantine /Applications/Shelf.app 2>/dev/null\n" : ""
         let script = """
         #!/bin/zsh
         # Written by Shelf to update itself with Homebrew. It's safe to delete.
@@ -134,8 +136,9 @@ final class Updater {
         for i in {1..40}; do pgrep -xq Shelf || break; sleep 0.25; done
         BREW=/opt/homebrew/bin/brew
         [ -x "$BREW" ] || BREW=/usr/local/bin/brew
+        "$BREW" update        # Homebrew refreshes its casks only once a day on its own
         "$BREW" upgrade --cask lltrx/tap/\(cask)
-        open -a Shelf
+        \(unquarantine)open -a Shelf
         """
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("Update Shelf.command")
         do {

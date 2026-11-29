@@ -186,8 +186,9 @@ again. `UpdateCheck.available` picks the newest release on the channel (`updateC
 beta, the default when running a beta) that is newer than this one and not `skippedUpdate`. A newer
 one sets `ShelfModel.updateVersion` and the menu bar icon's dot (`iconWithDot`); the update window
 (`UpdateView`) opens only from the menu, the shelf's footer or Check Now. **Update** writes
-`Update Shelf.command` to the temp folder (wait for Shelf to quit, `brew upgrade --cask
-lltrx/tap/<cask>`, `open -a Shelf`), opens it in Terminal and quits; without a Homebrew Caskroom
+`Update Shelf.command` to the temp folder (wait for Shelf to quit, `brew update` since Homebrew
+refreshes casks only daily, `brew upgrade --cask lltrx/tap/<cask>`, for the beta cask remove the
+quarantine flag as its notes say, `open -a Shelf`), opens it in Terminal and quits; without a Homebrew Caskroom
 entry it opens the release page. Releases need nothing extra: `release.sh` already publishes the
 GitHub release (and the cask), and betas are GitHub pre-releases.
 
