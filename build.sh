@@ -16,6 +16,7 @@ lipo -create .build/arm64-apple-macosx/release/Shelf .build/x86_64-apple-macosx/
   -output "$APP/Contents/MacOS/Shelf"
 cp Info.plist "$APP/Contents/Info.plist"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+cp -R Resources/Sounds "$APP/Contents/Resources/"   # the welcome guide's sounds (scripts/make_sounds.py)
 # Signing, in order of preference:
 # 1. A Developer ID (SHELF_SIGN_IDENTITY, or the first "Developer ID Application" identity in the
 #    keychain): hardened runtime, as notarization requires. --package adds a secure timestamp.

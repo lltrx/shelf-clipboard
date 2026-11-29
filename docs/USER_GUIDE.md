@@ -7,7 +7,9 @@ see [Updates](#updates).)
 
 The first time Shelf starts, a short **welcome guide** walks you through it: you copy a line, open the
 shelf, allow auto-paste and paste into a box, choose a few settings, and see four more tricks. Open it
-again any time: menu bar icon → **Welcome Guide…**, or **Settings → General → Welcome guide**.
+again any time: menu bar icon → **Welcome Guide…**, or **Settings → General → Welcome guide**. It plays
+a few quiet sounds; the speaker button at its top left turns them off (so does turning off "Play user
+interface sound effects" in System Settings → Sound). The shelf itself never makes a sound.
 
 ## Everyday use
 

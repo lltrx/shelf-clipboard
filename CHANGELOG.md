@@ -13,6 +13,11 @@ All notable changes to Shelf are documented here. The format is based on
   (it notices the moment you do, then you paste into a box to see it work), pick how Return pastes and
   whether Shelf opens at login, see four more tricks (⌘K, ⌘E, ⇧⌘2, search), and finish with the
   window shrinking into the menu bar icon. Reopen it from the menu bar (**Welcome Guide…**) or Settings.
+  It has sounds and effects: a soft chime as the icon builds over slowly moving colored light, a pop
+  and a burst of little cards as each step is done, a chime and green ripples when auto-paste is
+  allowed, confetti at the end, and a whoosh and a glowing trail into the menu bar. The sounds are
+  synthesized (`scripts/make_sounds.py`), quiet, and off with the speaker button in the guide's corner
+  or when macOS's "Play user interface sound effects" is off. Reduce Motion skips the movement.
 - **What's New:** people updating from 2.0 see one screen about what's new instead of the welcome.
 - **Every shortcut, one key away:** press **?** in the shelf (with the search empty) to see them all.
 - **Update notices:** once a day Shelf asks GitHub for the newest version number. When there's a newer

@@ -29,7 +29,10 @@ final class GuideModel: ObservableObject {
     @Published var shelfOpen = false
     @Published var sawShelf = false                 // "Try it": the shelf was opened
     @Published var canAutoPaste = AXIsProcessTrusted()
-    @Published var pasteTest = ""                   // the box "Auto-paste" pastes into
+    @Published var pasteTest = "" {                 // the box "Auto-paste" pastes into
+        didSet { if oldValue.isEmpty && pasted { GuideSound.pop.play() } }
+    }
+    @Published var soundOn = GuideSound.enabled     // the speaker button
     @Published var tour = 0                         // which trick "Four more tricks" shows
     @Published var tourAuto = true                  // the tricks take turns until one is clicked
     @Published var shortcuts: [GlobalShortcut: String] = [:]   // what each shortcut is set to (absent: off)
@@ -56,6 +59,12 @@ final class GuideModel: ObservableObject {
         pasteTest = ""
         tour = 0
         tourAuto = true
+    }
+
+    func toggleSound() {
+        soundOn.toggle()
+        GuideSound.enabled = soundOn
+        GuideSound.tick.play()
     }
 
     var openShortcut: String { shortcuts[.open] ?? "⇧⌘V" }
@@ -91,6 +100,7 @@ final class GuideModel: ObservableObject {
         forward = target > step
         let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         let animation: Animation = reduceMotion ? .easeOut(duration: 0.15) : .spring(response: 0.42, dampingFraction: 0.88)
+        GuideSound.tick.play()
         withAnimation(animation) {
             step = target
         }
@@ -111,6 +121,7 @@ final class GuideModel: ObservableObject {
         let pb = NSPasteboard.general
         pb.clearContents()
         pb.setString(Self.sample, forType: .string)
+        if !copied { GuideSound.pop.play() }
         withAnimation(.spring(response: 0.35, dampingFraction: 0.75)) { copied = true }
     }
 
@@ -208,6 +219,7 @@ final class GuideController: NSObject, NSWindowDelegate {
             let allowed = AXIsProcessTrusted()
             guard allowed != model.canAutoPaste else { return }
             withAnimation(.spring(response: 0.35, dampingFraction: 0.75)) { self.model.canAutoPaste = allowed }
+            if allowed, isVisible, model.mode == .welcome, model.step == .autoPaste { GuideSound.success.play() }
             if allowed, model.step == .autoPaste, isVisible {
                 NSApp.activate()
                 window?.makeKeyAndOrderFront(nil)
@@ -218,9 +230,11 @@ final class GuideController: NSObject, NSWindowDelegate {
     /// The shelf opened: "Try it" is done, and the window moves up out of its way.
     func shelfOpened() {
         guard isVisible, let window else { return }
+        let trying = model.mode == .welcome && model.step == .tryIt
+        if trying { GuideSound.open.play() }
         withAnimation(.easeOut(duration: 0.25)) {
             model.shelfOpen = true
-            if model.mode == .welcome && model.step == .tryIt { model.sawShelf = true }
+            if trying { model.sawShelf = true }
         }
         guard let screen = window.screen else { return }
         let shelfTop = screen.visibleFrame.minY + 8 + 312 + 16
@@ -235,6 +249,7 @@ final class GuideController: NSObject, NSWindowDelegate {
     /// pastes into the guide's box, so it must be the key window before ⌘V arrives).
     func shelfClosed() {
         guard isVisible, let window else { return }
+        if model.mode == .welcome && model.step == .tryIt && model.shelfOpen { GuideSound.close.play() }
         withAnimation(.easeOut(duration: 0.25)) { model.shelfOpen = false }
         if let home = homeFrame {
             homeFrame = nil
@@ -247,6 +262,7 @@ final class GuideController: NSObject, NSWindowDelegate {
     func captured(_ text: String?) {
         guard isVisible, model.mode == .welcome, !model.copied,
               text?.trimmingCharacters(in: .whitespacesAndNewlines) == GuideModel.sample else { return }
+        GuideSound.pop.play()
         withAnimation(.spring(response: 0.35, dampingFraction: 0.75)) { model.copied = true }
     }
 
@@ -280,6 +296,8 @@ final class GuideController: NSObject, NSWindowDelegate {
         for button in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
             window.standardWindowButton(button)?.isHidden = true
         }
+        GuideSound.fly.play()
+        showTrail(from: NSPoint(x: window.frame.maxX - 10, y: window.frame.maxY - 6), to: icon)
         let size = window.frame.size
         let target = NSRect(x: icon.midX - size.width * 0.03, y: icon.midY - size.height * 0.03,
                             width: size.width * 0.06, height: size.height * 0.06)
@@ -344,6 +362,44 @@ final class GuideController: NSObject, NSWindowDelegate {
             NSApp.deactivate()
         }
         previousApp = nil
+    }
+
+    // MARK: The trail into the menu bar
+
+    private var trail: NSPanel?
+
+    /// Glowing dots from the guide's corner to the menu bar icon, and a ring on the icon as it lands,
+    /// in a click-through panel that goes away by itself.
+    private func showTrail(from start: NSPoint, to icon: NSRect) {
+        let end = NSPoint(x: icon.midX, y: icon.midY)
+        let control = NSPoint(x: end.x - 14, y: start.y + (end.y - start.y) * 0.33)
+        let rect = NSRect(x: min(start.x, end.x) - 60, y: min(start.y, end.y) - 60,
+                          width: abs(end.x - start.x) + 120, height: abs(end.y - start.y) + 120)
+        let local = { (p: NSPoint) in CGPoint(x: p.x - rect.minX, y: rect.maxY - p.y) }   // top-left origin
+        let points = (0...8).map { i -> CGPoint in
+            let t = CGFloat(i) / 8
+            let x = (1 - t) * (1 - t) * start.x + 2 * (1 - t) * t * control.x + t * t * end.x
+            let y = (1 - t) * (1 - t) * start.y + 2 * (1 - t) * t * control.y + t * t * end.y
+            return local(NSPoint(x: x, y: y))
+        }
+        let iconRect = CGRect(origin: local(NSPoint(x: icon.minX, y: icon.maxY)), size: icon.size)
+        let panel = NSPanel(contentRect: rect, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = false
+        panel.level = .statusBar
+        panel.ignoresMouseEvents = true
+        panel.collectionBehavior = [.canJoinAllSpaces, .stationary]
+        let hosting = NSHostingView(rootView: FlyTrail(points: points, icon: iconRect))
+        hosting.sizingOptions = []
+        panel.contentView = hosting
+        panel.orderFrontRegardless()
+        trail?.orderOut(nil)
+        trail = panel
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { [weak self, weak panel] in
+            panel?.orderOut(nil)
+            if self?.trail === panel { self?.trail = nil }
+        }
     }
 
     // MARK: "Shelf lives here"

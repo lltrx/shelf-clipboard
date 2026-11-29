@@ -60,14 +60,17 @@ struct GuideRoot: View {
 struct KeyCap: View {
     let label: String
     var large = false
+    var pressed = false   // pushed down: the keys on "Try it" when the shelf opens
 
-    init(_ label: String, large: Bool = false) {
+    init(_ label: String, large: Bool = false, pressed: Bool = false) {
         self.label = label
         self.large = large
+        self.pressed = pressed
     }
 
     var body: some View {
         let radius: CGFloat = large ? 8 : 6
+        let edge: CGFloat = large ? 2 : 1.5
         Text(label)
             .font(.system(size: large ? 17 : 12, weight: .medium))
             .foregroundStyle(GuideStyle.soft)
@@ -75,7 +78,8 @@ struct KeyCap: View {
             .frame(minWidth: large ? 38 : 24, minHeight: large ? 36 : 22)
             .background(RoundedRectangle(cornerRadius: radius).fill(GuideStyle.key))
             .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(GuideStyle.keyLine, lineWidth: 1))
-            .background(RoundedRectangle(cornerRadius: radius).fill(GuideStyle.keyLine).offset(y: large ? 2 : 1.5))
+            .offset(y: pressed ? edge * 0.75 : 0)
+            .background(RoundedRectangle(cornerRadius: radius).fill(GuideStyle.keyLine).offset(y: edge))
     }
 }
 
@@ -100,10 +104,14 @@ private struct Heading: View {
 private struct StepBadge: View {
     let number: Int
     let done: Bool
+    var celebrate = false   // a burst of little cards as it turns green
 
     var body: some View {
         ZStack {
             if done {
+                if celebrate {
+                    Burst(count: 14, distance: 46, piece: CGSize(width: 7, height: 9), spin: true)
+                }
                 Circle().fill(GuideStyle.green)
                 Image(systemName: "checkmark").font(.system(size: 12, weight: .heavy)).foregroundStyle(rgb(0x0B2E16))
             } else {
@@ -139,15 +147,17 @@ private struct StepDots: View {
 /// White, with ↩ when Return presses it.
 private struct PrimaryButtonStyle: ButtonStyle {
     var showsReturn = true
+    var shimmer = false   // a glow, and light sweeping across now and then (Get Started)
 
     func makeBody(configuration: Configuration) -> some View {
-        PrimaryButtonLabel(configuration: configuration, showsReturn: showsReturn)
+        PrimaryButtonLabel(configuration: configuration, showsReturn: showsReturn, shimmer: shimmer)
     }
 }
 
 private struct PrimaryButtonLabel: View {
     let configuration: ButtonStyleConfiguration
     let showsReturn: Bool
+    let shimmer: Bool
     @Environment(\.isEnabled) private var enabled
 
     var body: some View {
@@ -168,6 +178,15 @@ private struct PrimaryButtonLabel: View {
         .frame(height: 40)
         .background(RoundedRectangle(cornerRadius: 10).fill(
             !enabled ? GuideStyle.key : configuration.isPressed ? rgb(0xD5D5DA) : GuideStyle.text))
+        .overlay {
+            if shimmer && enabled {
+                Sheen(width: 50, travel: 120, delay: 2.2, repeats: true, strength: 0.75)
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+            }
+        }
+        .shadow(color: rgb(0x508CFF).opacity(shimmer && enabled ? 0.35 : 0), radius: 15, y: 8)
+        .scaleEffect(configuration.isPressed ? 0.97 : 1)
+        .animation(.spring(response: 0.25, dampingFraction: 0.7), value: configuration.isPressed)
         .contentShape(Rectangle())
     }
 }
@@ -213,6 +232,7 @@ private struct Rise: ViewModifier {
         content
             .opacity(shown ? 1 : 0)
             .offset(y: shown || reduceMotion ? 0 : 12)
+            .blur(radius: shown || reduceMotion ? 0 : 10)
             .animation(.spring(response: 0.6, dampingFraction: 0.85).delay(delay), value: shown)
     }
 }
@@ -230,6 +250,7 @@ private extension View {
 struct ShelfIconBuild: View {
     var play: Bool
     var size: CGFloat = 136
+    var effects = false   // the welcome screen: a glow behind, a sheen across, sparkles around
 
     var body: some View {
         let s = size / 136
@@ -258,7 +279,30 @@ struct ShelfIconBuild: View {
             .modifier(Drop(play: play, x: 67 * s, y: 42 * s, delay: 0.7, s: s))
         }
         .frame(width: size, height: size, alignment: .topLeading)
+        .overlay {
+            if effects {
+                Sheen(width: 46 * s, travel: 120 * s, delay: 1.25)
+                    .clipShape(RoundedRectangle(cornerRadius: 31 * s, style: .continuous))
+            }
+        }
+        .background { if effects { IconGlow(size: 228 * s) } }
+        .overlay(alignment: .topLeading) { if effects { sparkles(s) } }
         .accessibilityHidden(true)
+    }
+
+    /// Where the sparkles twinkle, around the icon: x, y, size, color, delay (after the cards land).
+    private func sparkles(_ s: CGFloat) -> some View {
+        let spots: [(CGFloat, CGFloat, CGFloat, UInt32, Double)] = [
+            (-30, 12, 14, 0xFFFFFF, 1.12), (150, -8, 10, 0x8AB4FF, 1.2), (162, 70, 14, 0xFFFFFF, 1.28),
+            (-38, 92, 10, 0xC4A8FF, 1.34), (40, -32, 8, 0xFFFFFF, 1.24), (104, 150, 9, 0x8AE9FF, 1.4),
+            (-10, 150, 7, 0xFFFFFF, 1.32), (148, 132, 7, 0xFFFFFF, 1.16),
+        ]
+        return ZStack(alignment: .topLeading) {
+            ForEach(spots.indices, id: \.self) { i in
+                Sparkle(size: spots[i].2 * s, color: rgb(spots[i].3), delay: spots[i].4)
+                    .offset(x: spots[i].0 * s, y: spots[i].1 * s)
+            }
+        }
     }
 
     private func card(_ color: Color, x: CGFloat, delay: Double, s: CGFloat) -> some View {
@@ -292,9 +336,16 @@ private struct Drop: ViewModifier {
 
 private struct GuideFlowView: View {
     @ObservedObject var model: GuideModel
+    @State private var pointer: CGPoint?   // for the welcome screen's spotlight
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
+            if model.step == .welcome {
+                WelcomeBackdrop(pointer: pointer).transition(.opacity)
+            }
+            if model.step == .done {
+                ConfettiRain().transition(.opacity)
+            }
             VStack(spacing: 0) {
                 screen
                     .id(model.step)
@@ -324,6 +375,26 @@ private struct GuideFlowView: View {
                 .help("Jump to the end. Reopen the guide any time from the menu bar.")
                 .padding(.top, 12)
                 .padding(.trailing, 18)
+            }
+        }
+        .overlay(alignment: .topLeading) {
+            Button { model.toggleSound() } label: {
+                Image(systemName: model.soundOn ? "speaker.wave.2" : "speaker.slash")
+                    .font(.system(size: 12, weight: .medium))
+                    .frame(width: 26, height: 26)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(GuideStyle.secondary)
+            .help(model.soundOn ? "Turn sounds off" : "Turn sounds on")
+            .accessibilityLabel(model.soundOn ? "Turn sounds off" : "Turn sounds on")
+            .padding(.top, 8)
+            .padding(.leading, 76)
+        }
+        .onContinuousHover { phase in
+            switch phase {
+            case .active(let location): pointer = location
+            case .ended: pointer = nil
             }
         }
     }
@@ -360,7 +431,7 @@ private struct GuideFooter: View {
         switch model.step {
         case .welcome:
             Button("Get started") { model.next() }
-                .buttonStyle(PrimaryButtonStyle())
+                .buttonStyle(PrimaryButtonStyle(shimmer: true))
                 .keyboardShortcut(.defaultAction)
         case .done:
             Button("Start using Shelf") { model.finish() }
@@ -386,7 +457,7 @@ private struct WelcomeScreen: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ShelfIconBuild(play: shown)
+            ShelfIconBuild(play: shown, effects: true)
                 .padding(.bottom, 30)
             Text("WELCOME TO SHELF")
                 .font(.system(size: 13, weight: .semibold))
@@ -410,7 +481,10 @@ private struct WelcomeScreen: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(.top, 36)
-        .onAppear { shown = true }
+        .onAppear {
+            shown = true
+            GuideSound.intro.play()   // timed to the shelf drawing and the three cards landing
+        }
     }
 }
 
@@ -418,6 +492,7 @@ private struct WelcomeScreen: View {
 
 private struct TryScreen: View {
     @ObservedObject var model: GuideModel
+    @State private var pressed = false   // the keycaps, pushed down as the shelf opens
 
     var body: some View {
         VStack(alignment: .leading, spacing: 26) {
@@ -439,6 +514,7 @@ private struct TryScreen: View {
                                 .foregroundStyle(GuideStyle.green)
                                 .frame(height: 34)
                                 .padding(.trailing, 6)
+                                .background(Burst(count: 8, distance: 26, colors: [GuideStyle.green, rgb(0x9BF0B4)]))
                                 .transition(.scale(scale: 0.7).combined(with: .opacity))
                         } else {
                             Button { model.copySample() } label: {
@@ -459,13 +535,15 @@ private struct TryScreen: View {
             }
 
             HStack(alignment: .top, spacing: 16) {
-                StepBadge(number: 2, done: model.sawShelf)
+                StepBadge(number: 2, done: model.sawShelf, celebrate: true)
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 14) {
                         Text("Now press").font(.system(size: 17, weight: .semibold))
                         Button { model.openShelf() } label: {
                             HStack(spacing: 6) {
-                                ForEach(Array(model.openKeys.enumerated()), id: \.offset) { _, key in KeyCap(key, large: true) }
+                                ForEach(Array(model.openKeys.enumerated()), id: \.offset) { _, key in
+                                    KeyCap(key, large: true, pressed: pressed)
+                                }
                             }
                         }
                         .buttonStyle(.plain)
@@ -487,6 +565,13 @@ private struct TryScreen: View {
         .padding(.top, 58)
         .animation(.spring(response: 0.35, dampingFraction: 0.8), value: model.copied)
         .animation(.easeOut(duration: 0.25), value: model.shelfOpen)
+        .onChange(of: model.shelfOpen) {
+            guard model.shelfOpen else { return }
+            withAnimation(.easeOut(duration: 0.08)) { pressed = true }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.16) {
+                withAnimation(.spring(response: 0.25, dampingFraction: 0.6)) { pressed = false }
+            }
+        }
     }
 
     private var note: String {
@@ -509,7 +594,11 @@ private struct AutoPasteScreen: View {
 
             HStack(spacing: 14) {
                 if model.canAutoPaste {
-                    StepBadge(number: 0, done: true)
+                    ZStack {
+                        Ripple(color: GuideStyle.green)
+                        Ripple(color: GuideStyle.green, delay: 0.25)
+                        StepBadge(number: 0, done: true)
+                    }
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Allowed").font(.system(size: 15, weight: .semibold))
                         Text("Return now pastes for you.").font(.system(size: 13)).foregroundStyle(GuideStyle.secondary)
@@ -529,7 +618,10 @@ private struct AutoPasteScreen: View {
             .padding(.leading, 16)
             .padding(.trailing, 14)
             .frame(height: 64)
-            .guideCard()
+            .background(RoundedRectangle(cornerRadius: 12).fill(GuideStyle.card))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(
+                model.canAutoPaste ? GuideStyle.green.opacity(0.55) : GuideStyle.cardLine, lineWidth: 1))
+            .shadow(color: GuideStyle.green.opacity(model.canAutoPaste ? 0.22 : 0), radius: 20)
 
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
@@ -634,7 +726,10 @@ private struct PersonalizeScreen: View {
     }
 
     private func binding<T>(_ key: ReferenceWritableKeyPath<SettingsModel, T>) -> Binding<T> {
-        Binding(get: { settings[keyPath: key] }, set: { settings[keyPath: key] = $0 })
+        Binding(get: { settings[keyPath: key] }, set: {
+            settings[keyPath: key] = $0
+            GuideSound.tick.play()
+        })
     }
 }
 
@@ -715,6 +810,7 @@ private struct TourScreen: View {
         let on = model.tour == index
         return Button {
             model.tourAuto = false
+            GuideSound.tick.play()
             withAnimation(.easeInOut(duration: 0.3)) { model.tour = index }
         } label: {
             HStack(spacing: 12) {

@@ -23,6 +23,7 @@ shelf_clipboard/
 ├── build.sh                 Build / install / package (see below)
 ├── Resources/AppIcon.icns   App icon (generated)
 ├── scripts/make_icon.swift  Draws the icon and builds the .icns
+├── scripts/make_sounds.py  Synthesizes the welcome guide's sounds into Resources/Sounds
 ├── docs/                    USER_GUIDE, INSTALL, HANDOVER (this file)
 ├── Tests/ShelfTests/        XCTest unit tests: Store, Monitor, Backup, ShelfModel, Paste As, export naming,
 │                            image edits, screenshots, secrets, search, snippets, shortcuts
@@ -39,6 +40,8 @@ shelf_clipboard/
     ├── Guide.swift          The welcome guide and What's New: GuideModel, and the window (GuideController)
     ├── GuideView.swift      SwiftUI: the guide's screens, What's New, "Shelf lives here", the update window
     ├── GuideFlow.swift      Which guide to show at launch, the guide's steps (Foundation only)
+    ├── GuideEffects.swift   SwiftUI: the guide's effects (backdrop, sparkles, bursts, ripples, confetti, trail)
+    ├── GuideSound.swift     The guide's sounds (Resources/Sounds, made by scripts/make_sounds.py)
     ├── ShortcutSheet.swift  SwiftUI: ? in the shelf, every shortcut in place of the cards
     ├── Updater.swift        The daily update check (Shelf's only network code) and installing an update
     ├── UpdateCheck.swift    Versions (AppVersion), reading GitHub's release list, what to tell you about (Foundation only)
@@ -176,7 +179,11 @@ off "Try it" and move the window out of the shelf's way; `captured` notices the 
 copied by hand; a 0.5 s timer watches `AXIsProcessTrusted` so "Auto-paste" turns green on its own.
 Shelf has no Edit menu, so `handleGuideKey` passes ⌘V/⌘C/⌘X/⌘A to the guide's text box; that is also
 how Return in the shelf pastes into it. The first run turns on Open at Login when "Make it yours"
-appears (its switch shows it, and can turn it off).
+appears (its switch shows it, and can turn it off). Sounds: `GuideSound` plays the WAVs in
+`Resources/Sounds` (copied into the app by `build.sh`), which `scripts/make_sounds.py` synthesizes
+from tones and filtered noise; change a recipe there and run it again. They're off with the guide's
+speaker button (`guideSounds`) or when the system's UI sound effects are off. Effects are in
+`GuideEffects.swift`; each skips its movement with Reduce Motion.
 
 **Updates (Updater.swift, UpdateCheck.swift).** The only network code. A minute after launch, then
 hourly, if `checkForUpdates` is on (default) and a day has passed since `lastUpdateCheck`, one GET to
