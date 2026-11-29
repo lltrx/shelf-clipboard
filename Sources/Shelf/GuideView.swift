@@ -912,16 +912,21 @@ private struct ArrowShape: Shape {
 
 /// The blur, as Shelf draws it: big soft pixels.
 private struct Mosaic: View {
+    private static let shades: [Color] = [rgb(0xB9BDC6), rgb(0xD5D8DE), rgb(0xE1E3E8), rgb(0xC9CCD3)]
+
     var body: some View {
-        Canvas { context, size in
-            let cell: CGFloat = 4
-            let shades = [rgb(0xB9BDC6), rgb(0xD5D8DE), rgb(0xE1E3E8), rgb(0xC9CCD3)]
-            for row in 0...Int(size.height / cell) {
-                for col in 0...Int(size.width / cell) {
-                    let shade = shades[(row * 3 + col * 7 + (col / 3)) % shades.count]
-                    context.fill(Path(CGRect(x: CGFloat(col) * cell, y: CGFloat(row) * cell, width: cell, height: cell)),
-                                 with: .color(shade))
-                }
+        Canvas(renderer: Self.draw)
+    }
+
+    private static func draw(_ context: inout GraphicsContext, _ size: CGSize) {
+        let cell: CGFloat = 4
+        let rows = Int(size.height / cell)
+        let columns = Int(size.width / cell)
+        for row in 0...rows {
+            for column in 0...columns {
+                let index: Int = (row * 3 + column * 7 + column / 3) % shades.count
+                let rect = CGRect(x: CGFloat(column) * cell, y: CGFloat(row) * cell, width: cell, height: cell)
+                context.fill(Path(rect), with: .color(shades[index]))
             }
         }
     }
