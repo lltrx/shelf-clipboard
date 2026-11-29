@@ -26,6 +26,11 @@ All notable changes to Shelf are documented here. The format is based on
   opens) or **Download**, plus **Later** and **Skip This Version**. Turn it off, choose betas too, or
   **Check Now** in **Settings → Updates**.
 
+### Fixed
+- **Grab Text from Screen** kept asking for Screen Recording when Shelf was already switched on there,
+  after moving to a build with a new signature. **Allow…** (Settings → General) now clears the old
+  entry, asks again and opens the setting, as Turn On does for Auto-paste.
+
 ### Changed
 - **Settings has tabs:** General, Shortcuts, Pasting, Privacy and Updates, in the toolbar like other
   Mac apps, and the window fits each one. Auto-paste and Screen Recording are together in one card at
