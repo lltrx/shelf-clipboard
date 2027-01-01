@@ -4,26 +4,28 @@ import AppKit
 ///
 /// AppKit's HTML importer downloads the pictures and style sheets a page refers to, on the main
 /// thread, and waits up to a minute for each server. That froze Shelf, and told those servers that the
-/// copy was being looked at. A content security policy, put before the page, makes it skip them.
+/// copy was being looked at. `LoadBlocker` refuses each of those loads before it starts.
 enum HTMLText {
-    /// Only what's in the HTML itself: its styles, and pictures embedded as data.
-    private static let policy = Data("""
-        <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
-        """.utf8)
+    private static let blocker = LoadBlocker()
 
     static func attributed(_ html: Data) -> NSAttributedString? {
-        var options: [NSAttributedString.DocumentReadingOptionKey: Any] = [
+        try? NSAttributedString(data: html, options: [
             .documentType: NSAttributedString.DocumentType.html,
+            .webResourceLoadDelegate: blocker,
             .timeout: 3,   // seconds; in case something still makes the importer wait
-        ]
-        var page = html
-        if html.starts(with: [0xFF, 0xFE]) || html.starts(with: [0xFE, 0xFF]),
-           let text = String(data: html, encoding: .utf16) {
-            page = Data(text.utf8)   // the policy is ASCII, which can't go in front of UTF-16
+        ], documentAttributes: nil)
+    }
+
+    /// The importer asks this before each load. Only the page itself, and what's embedded in it, may go on.
+    private final class LoadBlocker: NSObject {
+        private static let local: Set<String> = ["about", "data", "applewebdata"]
+
+        /// WebResourceLoadDelegate's method, written with plain objects so that no network type is named here.
+        @objc(webView:resource:willSendRequest:redirectResponse:fromDataSource:)
+        func willSend(_ view: AnyObject?, resource: AnyObject?, request: NSObject?, redirect: AnyObject?,
+                      source: AnyObject?) -> NSObject? {
+            guard let url = request?.value(forKey: "URL") as? URL, let scheme = url.scheme?.lowercased() else { return request }
+            return Self.local.contains(scheme) ? request : nil
         }
-        if String(data: page, encoding: .utf8) != nil {
-            options[.characterEncoding] = String.Encoding.utf8.rawValue
-        }
-        return try? NSAttributedString(data: policy + page, options: options, documentAttributes: nil)
     }
 }
