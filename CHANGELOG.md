@@ -6,6 +6,13 @@ All notable changes to Shelf are documented here. The format is based on
 
 ## [Unreleased]
 
+### Fixed
+- **Shelf froze on text copied from some web pages**, for a minute or more, when you moved onto its card
+  (even with the preview closed). macOS was downloading the page's pictures and style sheets, and
+  waiting for servers that didn't answer. Shelf no longer loads anything a copied page refers to, which
+  also means those servers can't tell you looked at it; text, colors, fonts and links are kept.
+- Moving along the cards no longer prepares a preview of each one while the preview is closed.
+
 ## [2.1.0] - 2026-11-29
 
 ### Added

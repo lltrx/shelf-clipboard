@@ -56,6 +56,7 @@ shelf_clipboard/
     ├── ScreenshotWatcher.swift  Adds screenshot files from the screenshot folder to History
     ├── Store.swift          SQLite storage, data model, schema migration
     ├── Monitor.swift        Pasteboard polling and capture
+    ├── HTMLText.swift       Copied HTML to styled text, blocking everything the page would load from the web
     ├── HotKey.swift         Global shortcuts (Carbon RegisterEventHotKey)
     ├── OCR.swift            On-device text recognition (Apple Vision); Grab Text from Screen
     └── Backup.swift         Pinboard export / import / daily auto-backup
@@ -77,7 +78,9 @@ Each capture gets a SHA-256 hash; copying the same content again moves the exist
 shelf at the bottom of the screen and the preview above it. Non-activating means the app you were in
 stays frontmost, so the paste lands there. Keys are handled in one local `NSEvent` monitor
 (`handleKey` / `handleEditorKey`) using physical key codes, so shortcuts work in any keyboard layout
-(including Arabic). The panels hide when focus leaves both of them.
+(including Arabic). The panels hide when focus leaves both of them. The preview's content exists only
+while it's open (`model.previewing`). Always read copied HTML with `HTMLText.attributed`: AppKit's
+`NSAttributedString(html:)` downloads the page's pictures on the main thread, up to a minute for each.
 
 **Screenshots (ScreenshotWatcher.swift).** macOS saves screenshots as files, so they never reach the
 pasteboard. A `DispatchSource` watches the screenshot folder (`location` in `com.apple.screencapture`,

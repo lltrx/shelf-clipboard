@@ -19,10 +19,9 @@ final class HTMLTextTests: XCTestCase {
             let start = Date()
             let text = HTMLText.attributed(Data(page.utf8))
             let seconds = Date().timeIntervalSince(start)
-            print("HTMLText \(name): \(seconds) s")
             XCTAssertEqual(text?.string.contains("Hello bold"), true, name)
             XCTAssertFalse(server.wasContacted(), "\(name): loaded from the web")
-            XCTAssertLessThan(seconds, 5, "\(name): waited for the server")
+            XCTAssertLessThan(seconds, 2.5, "\(name): waited for the server")
         }
     }
 
@@ -37,6 +36,11 @@ final class HTMLTextTests: XCTestCase {
         let red = text.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor
         XCTAssertEqual(red?.usingColorSpace(.sRGB)?.redComponent ?? 0, 1, accuracy: 0.05)
         XCTAssertEqual(red?.usingColorSpace(.sRGB)?.greenComponent ?? 1, 0, accuracy: 0.2)
+    }
+
+    func testUTF16Pages() throws {
+        let page = try XCTUnwrap("<p>Hello مرحبا</p>".data(using: .utf16))   // starts with a byte order mark
+        XCTAssertEqual(HTMLText.attributed(page)?.string.contains("Hello مرحبا"), true)
     }
 
     /// Moving along the cards with the preview closed must not build previews of them.

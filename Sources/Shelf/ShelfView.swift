@@ -834,8 +834,14 @@ struct FileList: View {
 struct PreviewView: View {
     @ObservedObject var model: ShelfModel
 
+    /// Empty while the preview is closed. Its window stays around, hidden, and would otherwise read and
+    /// lay out every card you move past.
     var body: some View {
-        preview
+        if model.previewing {
+            preview
+        } else {
+            Color.clear
+        }
     }
 
     private var preview: some View {
