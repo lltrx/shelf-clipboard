@@ -98,7 +98,7 @@ final class Monitor {
     /// Plain text for apps that put only RTF/HTML on the pasteboard.
     private func richPlainText() -> String? {
         if let rtf = pb.data(forType: .rtf) { return NSAttributedString(rtf: rtf, documentAttributes: nil)?.string }
-        if let html = pb.data(forType: .html) { return NSAttributedString(html: html, documentAttributes: nil)?.string }
+        if let html = pb.data(forType: .html) { return HTMLText.attributed(html)?.string }
         return nil
     }
 

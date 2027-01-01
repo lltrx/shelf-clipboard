@@ -681,7 +681,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, ShelfA
             let formats = Dictionary(store.formats(item.id).map { ($0.type, $0.data) }, uniquingKeysWith: { a, _ in a })
             if let d = formats["com.apple.flat-rtfd"], let a = NSAttributedString(rtfd: d, documentAttributes: nil) { return a }
             if let d = formats[NSPasteboard.PasteboardType.rtf.rawValue], let a = NSAttributedString(rtf: d, documentAttributes: nil) { return a }
-            if let d = formats[NSPasteboard.PasteboardType.html.rawValue], let a = NSAttributedString(html: d, documentAttributes: nil) { return a }
+            if let d = formats[NSPasteboard.PasteboardType.html.rawValue], let a = HTMLText.attributed(d) { return a }
         }
         return NSAttributedString(string: item.text ?? "",
                                   attributes: [.font: NSFont.systemFont(ofSize: 13), .foregroundColor: NSColor.labelColor])
