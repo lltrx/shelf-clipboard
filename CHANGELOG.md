@@ -6,6 +6,8 @@ All notable changes to Shelf are documented here. The format is based on
 
 ## [Unreleased]
 
+## [2.1.1] - 2027-01-01
+
 ### Fixed
 - **Shelf froze on text copied from some web pages**, for a minute or more, when you moved onto its card
   (even with the preview closed). macOS was downloading the page's pictures and style sheets, and
